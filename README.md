@@ -4,12 +4,17 @@ An interactive microwave radiometry course and virtual S-band laboratory. Explor
 
 ## Quick start
 
-Open [index.html](index.html) in a browser with JavaScript enabled. No installation or server is needed. For a first experiment, choose **Academy → Guided course → Open first lab**. Change the scene counts and compare the result with the two calibration loads.
+Download [index.html](index.html) and open it in a browser with JavaScript enabled. The standalone v41 application runs offline without installation or a server.
+
+New visitors start with one experiment. Move **Scene counts** from 2,150 to 3,800 and watch the gold dot cross the warm reference. What makes the new temperature estimate less certain?
+
+- **Show me what happens** sets the slider to the target and explains the result.
+- **Go deeper** reveals the math, worked examples, and a link to the full experiment with your guided setting.
+- **Lessons** lets you jump between topics and review completed checks.
+- **Full Studio** opens all 38 workspaces. Choose **Guided lessons** to return.
+
+Guided checks and the full course quizzes track completion separately. The browser remembers your mode, guided settings, and progress when local storage is available.
 
 ## Data and assumptions
 
-The teaching models use simulated data unless you import measurements. Local progress depends on browser storage. Save project exports and keep original measurements separately. The studio does not connect to live hardware.
-
-## Distribution
-
-This repository contains the standalone v40 build. The application includes its scripts, styles, illustrations and course material in a single HTML file.
+The teaching models use simulated data unless you import measurements. Save project exports and keep original measurements separately. The studio does not connect to live hardware.
