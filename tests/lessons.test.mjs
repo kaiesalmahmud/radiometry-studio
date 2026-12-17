@@ -19,9 +19,12 @@ test('there are 16 lessons with a valid answer key', () => {
 
 const cases = [
   ['1 two-point calibration', l => {
-    const G = (3130 - 900) / (300 - 77); near(G, 10, 1e-12, 'gain');
-    near(77 + (2150 - 900) / G, 202, 1e-9, 'scene'); says(l.worked, '202 K');
-    near(77 + (3800 - 900) / G, 367, 1e-9, 'extrapolated'); says(l.answer, '367 K');
+    // Class radiometer: 10 counts/K and 110 K receiver noise.
+    near(10 * (77 + 110), 1870, 0, 'cold counts'); near(10 * (300 + 110), 4100, 0, 'warm counts');
+    says(l.worked, '1,870 counts at 77 K'); says(l.worked, '4,100 at 300 K'); says(l.worked, '1,100 counts');
+    const G = (4100 - 1870) / (300 - 77); near(G, 10, 1e-12, 'gain');
+    near(77 + (3120 - 1870) / G, 202, 1e-9, 'scene'); says(l.worked, '202 K');
+    near(77 + (4770 - 1870) / G, 367, 1e-9, 'extrapolated'); says(l.answer, '367 K'); says(l.task, '4,770');
   }],
   ['2 sidelobes', l => {
     const t = .9 * 250 + .06 * 170 + .04 * 3; near(t, 235.32, 1e-9, 'collected'); says(l.worked, '235.32 K');
