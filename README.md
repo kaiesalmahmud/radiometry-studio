@@ -1,10 +1,14 @@
 # Radiometry Studio
 
+[![Open Radiometry Studio](https://img.shields.io/badge/open-Radiometry%20Studio-007b70)](https://kaiesalmahmud.github.io/radiometry-studio/) [![tests](https://github.com/kaiesalmahmud/radiometry-studio/actions/workflows/test.yml/badge.svg)](https://github.com/kaiesalmahmud/radiometry-studio/actions/workflows/test.yml)
+
 An interactive microwave radiometry course and virtual S-band laboratory. Explore ten field trips, 16 guided lessons and 38 workspaces in one offline application.
 
 ## Quick start
 
-Download [index.html](https://raw.githubusercontent.com/kaiesalmahmud/radiometry-studio/main/index.html) and open the saved file in a browser with JavaScript enabled. Version 50 runs without installation or a server.
+Open the live site at **https://kaiesalmahmud.github.io/radiometry-studio/**. Nothing to install; it runs in the browser.
+
+To use it offline, download [index.html](https://raw.githubusercontent.com/kaiesalmahmud/radiometry-studio/main/index.html) and open the saved file in a browser with JavaScript enabled. Version 50 runs without installation or a server.
 
 Start with **What is a radiometer?** A farmer wants to know which field is wetter. Both fields are equally warm. Compare their microwave brightness, follow the signal through the receiver and decide how much you can trust the reading.
 
