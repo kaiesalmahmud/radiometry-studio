@@ -20,3 +20,13 @@ For a longer project, expand **Where do I go after the field trips?** on the jou
 The teaching models use simulated data unless you import measurements. The farm is an illustrative example. The studio does not connect to live hardware.
 
 Progress is saved in the browser when local storage is available. Field trips and lesson checks track progress separately. Export important projects and keep original measurements separately.
+
+## Tests
+
+The physics and the 16 guided-lesson worked examples are checked with Node 22 or newer, no install needed:
+
+```bash
+npm test
+```
+
+The tests read the functions straight out of `index.html`, so they always check the file you ship. They run on every push and pull request.
