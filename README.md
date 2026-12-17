@@ -1,6 +1,6 @@
 # Radiometry Studio
 
-An interactive microwave radiometry course and virtual S-band laboratory. Explore eight field trips, 16 guided lessons and 38 workspaces in one offline application.
+An interactive microwave radiometry course and virtual S-band laboratory. Explore ten field trips, 16 guided lessons and 38 workspaces in one offline application.
 
 ## Quick start
 
@@ -9,6 +9,7 @@ Download [index.html](https://raw.githubusercontent.com/kaiesalmahmud/radiometry
 Start with **What is a radiometer?** A farmer wants to know which field is wetter. Both fields are equally warm. Compare their microwave brightness, follow the signal through the receiver and decide how much you can trust the reading.
 
 - **Journey map** lets you revisit the farm or explore thermal emission, wavelength, satellite footprints, vegetation, Dicke switching, interference and soil moisture.
+- **Build and calibrate** (field trips 9 and 10) measures a receiver's own noise with the Y-factor test and shows how an imperfect liquid-nitrogen cold load biases a two-point calibration.
 - **Go deeper** explains the equations and assumptions behind an experiment.
 - **Explore this idea in Studio** opens a related lesson or workspace with its own example.
 - **Full Studio** opens the complete laboratory. Expand **What am I looking at?** inside a tool for a suggested experiment.
