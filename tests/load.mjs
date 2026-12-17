@@ -30,9 +30,16 @@ function helperLine() {
   return line('const $=s=>') + '\n' + line('const INSTRUMENT=');
 }
 
-export function loadPhysics(names) {
-  const code = [helperLine(), ...names.map(n => functionSource(n))].join('\n') +
-    '\n;globalThis.__out={' + ['eta', 'dbm', 'D', 'INSTRUMENT', ...names].join(',') + '};';
+// One-line top-level constant, such as const rack51=[...].
+export function constSource(name, src = main) {
+  const i = src.indexOf('\nconst ' + name + '=');
+  if (i < 0) throw Error('constant not found: ' + name);
+  return src.slice(i + 1, src.indexOf('\n', i + 1));
+}
+
+export function loadPhysics(names, consts = []) {
+  const code = [helperLine(), ...consts.map(n => constSource(n)), ...names.map(n => functionSource(n))].join('\n') +
+    '\n;globalThis.__out={' + ['eta', 'dbm', 'D', 'INSTRUMENT', ...consts, ...names].join(',') + '};';
   const ctx = {Math, Number, Array, Object, Error, document: {}, globalThis: {}};
   ctx.globalThis = ctx;
   vm.createContext(ctx);

@@ -2487,6 +2487,90 @@ trips43.push({
  return {svg:visual43(g,'The predicted curve falls as water content increases. The observation is '+n43(obs)+' kelvin.'),out:(res>0?'+':'')+n43(res,2)+' K',caption:'Prediction · '+n43(obs+res)+' K. '+(p===30?'Your prediction matches. Would a different canopy give the same answer?':res>0?'Too bright. Try wetter soil.':'Too dim. Try drier soil.')}
  },
  quiz:'You found a match at 30%. What can you conclude?',opts:['30% fits under our assumptions.','The field must contain exactly 30% water.'],key:0,reason:'Different temperatures, vegetation or surface properties can also explain a measurement. Try the full retrieval tool to see several possible fits.',hint:'The curve assumes we already know the canopy and soil temperature.',depth:'Inverting a forward model',math:'The white line predicts horizontal brightness at 40° incidence. We vary the volumetric water fraction m and use the teaching relation εᵣ = 3 + 50m. At canopy opacity 0.30 we generate a synthetic observation at m = 0.30, then try to recover it by reducing the residual to zero.',limit:'This is a new simulated field, separate from the two introductory patches. The same model generates and fits the observation. A real retrieval requires independent validation and a suitable dielectric model.',lesson:'Matchups and binning',lessons:[11,13],tools:[27,1,28,21]})
+// Build and calibrate, part 1: units, noise, parts, loss before the LNA, the radiometer equation.
+const kB51=1.380649e-23
+const dbm51=(T,bMHz=INSTRUMENT.bw)=>10*Math.log10(kB51*T*bMHz*1e6)+30
+const ratio51=d=>10**(d/10)
+const rack51=[['Horn','Collects microwaves from the footprint',0,0],['Low-noise amplifier','+22 dB, adds 95 K',22,95],['Bandpass filter','−1.5 dB, keeps 3380–3420 MHz',-1.5,295],['Cable','−0.6 dB to the receiver box',-.6,300],['SDR and computer','Digitizes, squares and averages: counts',0,1350]]
+function chain51(stop,scene=200){
+ let G=1,Te=0
+ for(let i=1;i<=stop;i++){const [, ,db,t]=rack51[i],g=ratio51(db),local=db<0?t*(1/g-1):t;Te+=local/G;G*=g}
+ return {G,Te,signal:dbm51(scene*G),total:dbm51((scene+Te)*G)}
+}
+function lossFirst51(L,tp=300,trx=INSTRUMENT.trx){const l=ratio51(L),t=tp*(l-1)+l*trx;return {t,nf:10*Math.log10(1+t/290)}}
+function deltaT51(ms,tsys=200+INSTRUMENT.trx,bMHz=INSTRUMENT.bw){return tsys/Math.sqrt(bMHz*1e6*ms/1000)}
+trips43.push({
+ name:'Units and decibels',q:'Why do engineers count in decibels?',why:'Radio power spans enormous ranges: an amplifier multiplies it by hundreds, a cable loses a few percent. Decibels turn those multiplications into additions you can do in your head.',try:'Set the gain to 20 dB. How many times larger is the power? Then try 3 dB and 10 dB.',control:'Gain',min:-10,max:40,step:1,start:3,goal:20,unit:' dB',metric:'Power ratio',
+ draw(d){
+ const X=v=>60+(v+10)*10,r=ratio51(d)
+ let g=label43(310,40,'Decibels add, ratios multiply','#cadce5',17)+line43(X(-10),150,X(40),150,'#9ae7d5',3)
+ ;[[-10,'×0.1'],[0,'×1'],[10,'×10'],[20,'×100'],[30,'×1,000'],[40,'×10,000']].forEach(([v,t])=>{g+=line43(X(v),140,X(v),160,'#cadce5',2)+label43(X(v),185,v+' dB','#cadce5',14)+label43(X(v),128,t,'#8fb1c0',14)})
+ g+=`<circle cx="${X(d)}" cy="150" r="9" fill="#ffc573"/>`
+ g+=label43(60,250,'Our chain: LNA +22 dB, filter −1.5 dB, cable −0.6 dB','#ecf7f7',15,'start')+label43(60,276,'Total 22 − 1.5 − 0.6 = 19.9 dB, a power ratio of ×97.7','#85edce',15,'start')
+ g+=label43(60,312,'dBm means decibels relative to 1 milliwatt: 0 dBm = 1 mW','#bfdae2',14,'start')
+ return {svg:visual43(g,'A decibel ruler from minus 10 to 40 dB. The marker at '+d+' dB is a power ratio of '+n43(r,3)+'.'),out:'× '+n43(r,r<1?3:1),caption:d===3?'3 dB is almost exactly a doubling.':d===10?'10 dB is ×10. Every further 10 dB adds a zero.':'Ratio = 10^(dB / 10). Negative decibels mean a loss.'}
+ },
+ quiz:'The low-noise amplifier has 20 dB of gain. How much does it multiply the power?',opts:['× 100','× 20'],key:0,hint:'Every 10 dB is one factor of ten.',reason:'20 dB is two factors of ten: 10 × 10 = 100.',depth:'Decibels and dBm',
+ math:'Power ratio = 10^(dB / 10), so dB = 10 log₁₀(ratio). Gains and losses in a chain add in decibels: 22 − 1.5 − 0.6 = 19.9 dB, or ×97.7. dBm is power relative to 1 mW: P(dBm) = 10 log₁₀(P / 1 mW). The class radiometer collects about −97.8 dBm from a 300 K load, 0.17 picowatt.',
+ limit:'Decibels here are power decibels. Voltage ratios use 20 log₁₀, because power goes as voltage squared.',lesson:'Two-point calibration',lessons:[0],tools:[14,12]})
+trips43.push({
+ name:'What noise is',q:'Why does a warm object produce radio power?',why:'Electrons in anything warm jiggle at random, and that motion produces a faint random voltage. A radiometer measures how strong this noise is, because its power tells you the temperature.',try:'Cool the load from 300 K to 77 K, the temperature of liquid nitrogen. Watch the noise shrink.',control:'Load temperature',min:0,max:400,step:5,start:300,goal:77,unit:' K',metric:'Noise power in 40 MHz',
+ draw(t){
+ const r=random(51),a=Math.sqrt(t/300)*48,pts=arr(120,i=>(70+i*4.2).toFixed(1)+','+(150-a*normal(r)*.55).toFixed(1)).join(' ')
+ let g=label43(60,40,'Random voltage from a '+n43(t,0)+' K load','#cadce5',16,'start')+line43(70,150,574,150,'#2f5262',1)
+ g+=`<polyline fill="none" stroke="#7df5cb" stroke-width="2" points="${pts}"/>`
+ g+=label43(60,276,'P = k T B','#ffc573',22,'start')+label43(60,306,'k = 1.38 × 10⁻²³ J/K   ·   B = 40 MHz','#bfdae2',15,'start')
+ g+=label43(574,276,n43(kB51*t*40e6*1e12,3)+' pW','#85edce',20,'end')+label43(574,306,(t>0?n43(dbm51(t),1):'−∞')+' dBm','#bfdae2',16,'end')
+ return {svg:visual43(g,'A random noise waveform whose spread grows with temperature. At '+n43(t,0)+' K the power is '+(t>0?n43(dbm51(t),1)+' dBm':'zero')+'.'),out:t>0?n43(dbm51(t),1)+' dBm':'none',caption:'Power is proportional to temperature: half the kelvin, half the power. The voltage spread grows only as √T.'}
+ },
+ quiz:'Cooling the load from 300 K to 77 K changes its noise power by how much?',opts:['It falls to about a quarter, −5.9 dB.','It stays the same; noise does not depend on temperature.'],key:0,hint:'Power is k T B. What is 77 / 300?',reason:'77 / 300 = 0.26, which is −5.9 dB. This is why a cold load and a warm load give different readings.',depth:'Thermal noise power',
+ math:'A matched load at temperature T delivers P = k T B into a receiver of bandwidth B. At 300 K and 40 MHz: 1.38 × 10⁻²³ × 300 × 4 × 10⁷ = 1.66 × 10⁻¹³ W = −97.8 dBm. This proportionality is why radiometrists quote power in kelvin. It holds when h f ≪ k T (the Rayleigh–Jeans limit); at 3.4 GHz h f / k is only 0.16 K.',
+ limit:'The waveform is illustrative random noise with a fixed seed. Real receivers see many frequencies at once; the analyzer in the Studio shows the spectrum.',lesson:'Averaging and drift',lessons:[5],tools:[17,14]})
+trips43.push({
+ name:'Parts of a radiometer',q:'What happens to the signal inside the receiver?',why:'A radiometer is a short chain of parts. Each one changes the signal and adds a little noise of its own. Follow a 200 K field from the horn to the number on the screen.',try:'Step through the chain from the horn to the computer. Watch the power rise at the amplifier and the added noise stop growing.',control:'Stage',min:0,max:4,step:1,start:0,goal:4,unit:'',metric:'Power after this stage',
+ draw(i){
+ const c=chain51(i)
+ let g=''
+ rack51.forEach(([name],j)=>{const x=22+j*120,on=j===i,past=j<i
+  g+=`<rect x="${x}" y="70" width="104" height="70" rx="10" fill="${on?'#ffc573':past?'#2b6b67':'#1d4153'}" stroke="${on?'#fff3d6':'#3f6878'}"/>`+label43(x+52,100,name.split(' ')[0],on?'#132e41':'#ecf7f7',15)+label43(x+52,122,name.split(' ').slice(1).join(' '),on?'#132e41':'#bfdae2',12)
+  if(j<4)g+=line43(x+104,105,x+120,105,'#9ae7d5',3)})
+ g+=label43(60,190,rack51[i][0]+': '+rack51[i][1],'#ecf7f7',16,'start')
+ g+=label43(60,236,'Field signal','#ffbd72',15,'start')+label43(320,236,n43(c.signal,1)+' dBm','#ffbd72',15,'end')
+ g+=label43(60,264,'Field + receiver noise','#85edce',15,'start')+label43(320,264,n43(c.total,1)+' dBm','#85edce',15,'end')
+ g+=label43(60,300,'Noise added so far, referred to the horn: '+n43(c.Te,1)+' K','#bfdae2',15,'start')
+ return {svg:visual43(g,'Receiver chain of five parts with stage '+(i+1)+', '+rack51[i][0]+', highlighted. Power '+n43(c.total,1)+' dBm.'),out:n43(c.total,1)+' dBm',caption:i===1?'The amplifier lifts everything by 22 dB, so later parts barely add noise.':i===4?'The chain adds 110 K in total. The computer turns power into counts.':'Gain so far '+n43(10*Math.log10(c.G),1)+' dB.'}
+ },
+ quiz:'Why does the low-noise amplifier come right after the horn?',opts:['Its gain makes the noise of every later part small by comparison.','The filter would overheat if it came first.'],key:0,hint:'Compare the noise each later part adds once the signal has been amplified.',reason:'After 22 dB of gain, the SDR’s 1,350 K shrinks to about 14 K at the horn. Put loss or a noisy part first and it adds almost in full.',depth:'The class radiometer’s chain',
+ math:'Horn → LNA (22 dB, 95 K) → bandpass filter (1.5 dB loss at 295 K) → cable (0.6 dB at 300 K) → SDR (1,350 K). Referred to the horn the parts add 95 + 0.77 + 0.40 + 13.8 = 110 K. A 200 K field gives −99.6 dBm at the horn and about −77.8 dBm, including receiver noise, at the SDR. The SDR digitizes the voltage, squares it to get power and averages over time: those averages are the counts.',
+ limit:'Matched parts, flat gain across the band and no self-heating. The Studio’s Receiver designer lets you change the same parts.',lesson:'Two-point calibration',lessons:[0],tools:[9,23]})
+trips43.push({
+ name:'Loss before the amplifier',q:'Why put the amplifier right at the horn?',why:'A cable or switch between the horn and the amplifier does two kinds of harm: it weakens the field signal and adds its own thermal noise, before any gain can help.',try:'Add 1 dB of cable between the horn and the amplifier. How much worse does the receiver noise get?',control:'Loss before the LNA',min:0,max:3,step:.1,start:0,goal:1,unit:' dB',metric:'Receiver noise at the horn',
+ draw(L){
+ const q=lossFirst51(L),X=v=>80+v*160,Y=t=>290-(t-100)*.48
+ let g=label43(80,40,'Receiver noise referred to the horn (K)','#cadce5',15,'start')
+ for(let t of [100,200,300,400,500])g+=line43(X(0),Y(t),X(3),Y(t),'#2f5262',1)+label43(X(0)-10,Y(t)+5,String(t),'#cadce5',14,'end')
+ for(let v of [0,1,2,3])g+=label43(X(v),Y(100)+24,v+' dB','#cadce5',14)
+ g+=`<polyline fill="none" stroke="#ffc573" stroke-width="4" points="${arr(31,j=>X(j/10)+','+Y(lossFirst51(j/10).t)).join(' ')}"/><circle cx="${X(L)}" cy="${Y(q.t)}" r="8" fill="#85edce"/>`
+ g+=label43(X(3),Y(100)+48,'Loss between horn and amplifier','#cadce5',14,'end')
+ return {svg:visual43(g,'Receiver noise rises from 110 K with no loss to '+n43(q.t,0)+' K at '+n43(L,1)+' dB.'),out:n43(q.t,0)+' K',caption:'Noise figure '+q.nf.toFixed(2)+' dB. Without the cable it is '+lossFirst51(0).nf.toFixed(2)+' dB.'}
+ },
+ quiz:'Why does 1 dB of cable in front of the amplifier hurt so much?',opts:['It weakens the field and adds its own noise before any gain.','Cables only matter after the amplifier.'],key:0,hint:'Follow what happens to a 1 K change in the field when it passes the cable first.',reason:'The cable keeps 79% of the signal and fills the rest with 300 K noise, then the amplifier adds its 110 K on top.',depth:'Noise temperature and noise figure',
+ math:'A matched loss L (as a ratio) at physical temperature Tp, followed by a receiver with noise Trx, gives Tsys,rx = Tp (L − 1) + L Trx. With 1 dB (L = 1.259), Tp = 300 K and Trx = 110 K: 77.7 + 138.5 = 216 K, almost double. Noise figure is NF = 10 log₁₀(1 + T / 290 K): 1.40 dB without the cable, 2.42 dB with it.',
+ limit:'Matched, isothermal cable. Moving the filter after the amplifier helps noise but lets strong interference reach the amplifier: a real trade-off.',lesson:'Cable loss',lessons:[14],tools:[23,9]})
+trips43.push({
+ name:'The radiometer equation',q:'How small a change can I see?',why:'Each reading is an average of random noise, so it jitters. Averaging more samples, over a wider band or a longer time, shrinks the jitter. The radiometer equation says by how much.',try:'Average for longer until the 1 K wet patch stands out clearly from the jitter. Then try the class radiometer’s 250 ms.',control:'Integration time',min:1,max:1000,step:1,start:10,goal:250,unit:' ms',metric:'Noise per reading (ΔT)',
+ draw(ms){
+ const d=deltaT51(ms),r=random(52),X=i=>60+i*5,Y=t=>170-(t-200)*40
+ let g=label43(60,36,'Readings of a field with a wet patch 1 K colder','#cadce5',15,'start')
+ for(let t of [198,199,200,201,202])g+=line43(60,Y(t),580,Y(t),'#2f5262',1)+label43(52,Y(t)+5,String(t),'#cadce5',13,'end')
+ const pts=arr(104,i=>{let truth=i>=52&&i<78?199:200;return X(i)+','+Math.max(60,Math.min(290,Y(truth+d*normal(r)))).toFixed(1)}).join(' ')
+ g+=`<polyline fill="none" stroke="#7df5cb" stroke-width="2" points="${pts}"/>`+line43(X(0),Y(200),X(52),Y(200),'#ffc573',2,'6 4')+line43(X(52),Y(199),X(78),Y(199),'#ffc573',2,'6 4')+line43(X(78),Y(200),X(103),Y(200),'#ffc573',2,'6 4')
+ g+=label43(60,322,'ΔT = Tsys / √(B τ) = 310 K / √(40 MHz × '+n43(ms,0)+' ms)','#bfdae2',15,'start')
+ return {svg:visual43(g,'Noisy readings around 200 K with a 1 K dip. Noise per reading '+n43(d,3)+' K.'),out:n43(d,3)+' K',caption:'The 1 K patch is '+n43(1/d,1)+' times the noise per reading. Four times longer averaging halves the noise.'}
+ },
+ quiz:'You average four times longer. What happens to the noise?',opts:['It halves.','It falls to a quarter.'],key:0,hint:'The time is under a square root.',reason:'ΔT goes as 1 / √τ, and √4 = 2.',depth:'Sensitivity',
+ math:'ΔT = Tsys / √(B τ), where Tsys = scene + receiver noise = 200 + 110 = 310 K, B = 40 MHz and τ is the averaging time. At 10 ms, B τ = 400,000 independent samples and ΔT = 0.49 K. At 250 ms, ΔT = 0.098 K. Switching between the scene and references (Dicke) spends time on the references and raises ΔT, usually by about a factor of two.',
+ limit:'Ideal total-power radiometer with stable gain. Gain drift sets a limit that longer averaging cannot beat; see the stability trip.',lesson:'Averaging and drift',lessons:[5],tools:[14,4]})
 // Build and calibrate. Two field trips on measuring a receiver and calibrating it with real loads.
 // Y-factor: hot and cold absorbers, same receiver noise added to both.
 function yfactor51(trx,th=INSTRUMENT.warm,tc=INSTRUMENT.cold){
@@ -2532,10 +2616,69 @@ trips43.push({
  quiz:'With a cold load 4 K warmer than assumed, which scene is hurt most?',opts:['The cold sky, which lies outside the range between the loads.','The dry soil, which is close to the warm load.'],key:0,hint:'Follow the gold line from the warm load toward 0 K.',reason:'The fitted line pivots on the warm load. Errors grow with distance from it, and most of all beyond the cold load.',depth:'Errors in the references',
  math:'We read counts C = G (T + Trx) from each load and the scene, then compute T = 77 + (Cscene − Ccold) × (300 − 77) / (Cwarm − Ccold). If the soaked load is really 77 + δ K, the estimate becomes 77 + (T − 77 − δ) × 223 / (223 − δ). At δ = 4 K, soil at 200 K reads 1.83 K low and sky at 10 K reads 5.30 K low. Receiver noise and gain cancel.',
  limit:'Assumes a linear, stable receiver and a warm load at exactly 300 K. Measure the warm absorber with a thermometer, keep frost off the cold one, tilt the dewar or the horn to avoid a standing wave, and check the result on a third target such as the clear sky. Safety: liquid nitrogen causes cold burns and displaces oxygen. Use cryogenic gloves, eye protection and ventilation.',lesson:'Imperfect references',lessons:[3,0],tools:[4,8,11]})
+// Build and calibrate, part 2: detector linearity, stability and the sky as a cold load.
+function linError51(a,scene){const C=x=>(x+INSTRUMENT.trx)*(1-a/100*(x+INSTRUMENT.trx)/(INSTRUMENT.warm+INSTRUMENT.trx)),g=(C(INSTRUMENT.warm)-C(INSTRUMENT.cold))/(INSTRUMENT.warm-INSTRUMENT.cold);return INSTRUMENT.cold+(C(scene)-C(INSTRUMENT.cold))/g-scene}
+function allan51(tau,drift,s1=(200+INSTRUMENT.trx)/Math.sqrt(INSTRUMENT.bw*1e6)){return Math.sqrt(s1*s1/tau+(drift/1000)**2*tau*tau/2)}
+function bestTau51(drift,s1=(200+INSTRUMENT.trx)/Math.sqrt(INSTRUMENT.bw*1e6)){return drift>0?Math.cbrt(s1*s1/(drift/1000)**2):Infinity}
+function sky51(zen,tau=.008,tatm=275){const A=1/Math.cos(zen*Math.PI/180),t=Math.exp(-tau*A);return {A,t:2.73*t+tatm*(1-t)}}
+trips43.push({
+ name:'Is the detector linear?',q:'Does twice the power give twice the counts?',why:'Two-point calibration and the Y-factor test both assume a straight line from power to counts. Real detectors and amplifiers flatten slightly at high power. Then a line through two loads misses everything else.',try:'Give the detector 2% compression at the warm load. Compare the error on soil, between the loads, with the error on the cold sky, outside them.',control:'Compression at the warm load',min:0,max:5,step:.25,start:0,goal:2,unit:'%',metric:'Error on a 200 K field',
+ draw(a){
+ const X=v=>70+v*1.55,Y=e=>165-e*22,soil=linError51(a,200),sky=linError51(a,10)
+ let g=label43(70,40,'Calibrated minus true (K)','#cadce5',15,'start')+line43(X(0),Y(0),X(340),Y(0),'#9ae7d5',1.5,'5 4')
+ for(let e of [-4,-2,0,2,4])g+=label43(X(0)-10,Y(e)+5,String(e),'#cadce5',13,'end')
+ for(let v of [0,100,200,300])g+=label43(X(v),Y(-5)+22,String(v),'#cadce5',14)
+ g+=`<rect x="${X(77)}" y="${Y(5)}" width="${X(300)-X(77)}" height="${Y(-5)-Y(5)}" fill="#fff" opacity=".05"/>`+label43(X(188),Y(5)+16,'between the two loads','#8fb1c0',13)
+ g+=`<polyline fill="none" stroke="#ffc573" stroke-width="4" points="${arr(35,j=>X(j*10)+','+Y(linError51(a,j*10))).join(' ')}"/>`
+ ;[[10,'Sky',sky,'#8fd3f5','start',12],[200,'Soil',soil,'#ffbd72','end',-12]].forEach(([v,n,e,c,an,dx])=>{g+=`<circle cx="${X(v)}" cy="${Y(e)}" r="7" fill="${c}"/>`+label43(X(v)+dx,Y(e)+(v<100?26:-14),n+' '+(e>=0?'+':'')+n43(e,2)+' K',c,15,an)})
+ g+=label43(X(170),Y(-5)+46,'True scene temperature (K)','#cadce5',14)
+ return {svg:visual43(g,'Calibration error against scene temperature for a slightly compressing detector. Soil '+n43(soil,2)+' K, sky '+n43(sky,2)+' K.'),out:(soil>=0?'+':'')+n43(soil,2)+' K',caption:'Sky at 10 K: '+(sky>=0?'+':'')+n43(sky,2)+' K. The error is zero at both loads and changes sign outside them.'}
+ },
+ quiz:'How can you catch a detector that is not linear?',opts:['Measure a third known target and check it against the line.','Raise the gain until the line looks straight.'],key:0,hint:'Two points always fit a straight line exactly.',reason:'Any two loads fit a straight line. Only a third known brightness, such as the sky or a heated load, reveals curvature.',depth:'A curved response',
+ math:'Here counts = G P (1 − a P / Pwarm), with P = T + 110 K and a the fractional compression at the warm load. Fitting a straight line through the 77 K and 300 K readings leaves an error that is zero at both loads. With a = 2%: soil at 200 K reads 0.62 K high and the 10 K sky reads 0.98 K low. Diode detectors stay linear only at low input power; SDRs compress near full scale.',
+ limit:'A single smooth compression term. Check linearity with three or more loads, or by stepping a calibrated attenuator.',lesson:'Noise injection',lessons:[7],tools:[15,9]})
+trips43.push({
+ name:'Stability',q:'How long should I average before calibrating again?',why:'Averaging beats random noise, but the receiver’s gain also wanders slowly as it warms and cools. After a while the drift grows faster than the noise shrinks, so there is a best averaging time.',try:'Make the drift five times faster. Watch the best averaging time shrink.',control:'Drift',min:.5,max:20,step:.5,start:2,goal:10,unit:' mK/s',metric:'Best averaging time',
+ draw(d){
+ const lx=t=>80+(Math.log10(t)+2)*120,ly=s=>70+(-Math.log10(s))*72,best=bestTau51(d)
+ let g=label43(80,40,'Allan deviation (K) against averaging time','#cadce5',15,'start')
+ for(let t of [.01,.1,1,10,100])g+=line43(lx(t),ly(1),lx(t),ly(.001),'#2f5262',1)+label43(lx(t),ly(.001)+22,t>=1?t+' s':t*1000+' ms','#cadce5',13)
+ for(let s of [1,.1,.01,.001])g+=label43(lx(.01)-8,ly(s)+5,String(s),'#cadce5',13,'end')
+ g+=`<polyline fill="none" stroke="#ffc573" stroke-width="4" points="${arr(81,j=>{let t=10**(-2+j/20);return lx(t)+','+Math.max(60,ly(allan51(t,d)))}).join(' ')}"/>`
+ if(best<=100)g+=`<circle cx="${lx(best)}" cy="${ly(allan51(best,d))}" r="8" fill="#85edce"/>`+label43(lx(best),ly(allan51(best,d))+28,'best '+n43(best,1)+' s','#85edce',15)
+ return {svg:visual43(g,'Allan deviation falls as 1 over root time, reaches a minimum near '+n43(best,1)+' s, then rises with drift.'),out:n43(best,1)+' s',caption:'Lowest noise '+n43(allan51(best,d)*1000,0)+' mK. Calibrate against the loads more often than every '+n43(best,0)+' s.'}
+ },
+ quiz:'Past the best time, why does averaging longer make the result worse?',opts:['Slow drift grows faster than random noise shrinks.','The receiver runs out of samples.'],key:0,hint:'Compare the two parts of the curve: one falls with time, one rises.',reason:'White noise falls as 1 / √τ, while a steady drift grows in proportion to τ.',depth:'Allan deviation',
+ math:'For white noise σ₁ at 1 s plus a linear drift d, the Allan deviation is σ(τ) = √(σ₁² / τ + d² τ² / 2). Here σ₁ = 310 K / √(40 MHz × 1 s) = 0.049 K. The minimum is at τ* = (σ₁² / d²)^(1/3): 8.4 s for 2 mK/s. Measure your own curve by recording a stable load for an hour and computing the Allan deviation of the record.',
+ limit:'Linear drift only. Real receivers also show 1/f noise; temperature control of the LNA and front end usually matters most.',lesson:'Averaging and drift',lessons:[5],tools:[14,4]})
+trips43.push({
+ name:'The sky as a cold load',q:'Can the sky calibrate my radiometer?',why:'At 3.4 GHz the clear sky overhead is only about 5 K, colder than liquid nitrogen. Tilting the horn through more air adds a little atmospheric emission, and that change lets you check your calibration with no dewar at all.',try:'Tilt the horn from straight up to 60° from the zenith. The path through the air doubles. How much warmer does the sky look?',control:'Angle from zenith',min:0,max:70,step:5,start:0,goal:60,unit:'°',metric:'Sky brightness',
+ draw(z){
+ const q=sky51(z),X=A=>80+(A)*150,Y=t=>290-t*22
+ let g=label43(80,40,'Sky brightness (K) against air mass','#cadce5',15,'start')
+ for(let t of [0,2,4,6,8,10])g+=line43(X(0),Y(t),X(3.2),Y(t),'#2f5262',1)+label43(X(0)-10,Y(t)+5,String(t),'#cadce5',13,'end')
+ for(let A of [0,1,2,3])g+=label43(X(A),Y(0)+22,String(A),'#cadce5',13)
+ g+=line43(X(0),Y(sky51(0).t-(sky51(0).t-2.73)),X(3.2),Y(2.73+(sky51(0).t-2.73)*3.2),'#9ae7d5',1.5,'5 4')
+ g+=`<polyline fill="none" stroke="#ffc573" stroke-width="4" points="${arr(15,j=>{let zz=j*5,s=sky51(zz);return X(s.A)+','+Y(s.t)}).join(' ')}"/><circle cx="${X(q.A)}" cy="${Y(q.t)}" r="8" fill="#85edce"/>`
+ g+=label43(X(0)+24,Y(2.73)+24,'2.7 K cosmic background at zero air','#9ae7d5',13,'start')+label43(X(3.2),Y(0)+44,'Air mass = 1 / cos(zenith angle)','#cadce5',14,'end')
+ return {svg:visual43(g,'Sky brightness rises almost linearly with air mass, from about 4.9 K overhead. At '+z+' degrees it is '+n43(q.t,2)+' K.'),out:n43(q.t,2)+' K',caption:'Air mass '+n43(q.A,2)+'. Extending the line to zero air mass lands on the 2.7 K cosmic background.'}
+ },
+ quiz:'Why tilt the horn to several angles instead of one?',opts:['The change with air mass reveals the atmosphere’s emission, so the sky becomes a known target.','To find the Sun.'],key:0,hint:'What stays fixed and what grows as the path through the air gets longer?',reason:'The cosmic background is the same at every angle; only the air part grows with air mass. Fitting that line gives the opacity and a known cold brightness.',depth:'The tipping curve',
+ math:'Tsky = Tcmb e^(−τ A) + Tatm (1 − e^(−τ A)), with air mass A = 1 / cos θ, zenith opacity τ ≈ 0.008 at 3.4 GHz and mean air temperature Tatm ≈ 275 K. Overhead this gives 4.9 K; at 60° (A = 2) 7.1 K. Fitting your calibrated readings against A should give a straight line through about 2.7 K at A = 0. If it does not, the calibration is off.',
+ limit:'Clear, calm sky and a narrow beam that sees no ground. Wide beams pick up the warm ground through sidelobes at large angles, and the Galaxy and the Sun add brightness in some directions.',lesson:'Imperfect references',lessons:[3,10],tools:[1,9]})
+// Saved progress from before this track used 7 and 8 for the Y-factor and field-calibration trips; they are now 12 and 13.
+if(!recall('trailmap52',0)){
+ const move=i=>i===7||i===8?i+5:i,v={...vals43},d=[...done43]
+ Object.keys(vals43).forEach(k=>delete vals43[k]);for(const k in v)vals43[move(+k)]=v[k]
+ done43.clear();d.forEach(i=>done43.add(move(i)))
+ if(saved43&&typeof saved43==='object'){saved43.values={...vals43};if(Number.isInteger(saved43.at))saved43.at=move(saved43.at)}
+ if(d.length||Object.keys(v).length)memo('trail43',{at:saved43?.at??-1,values:vals43,done:[...done43]})
+ memo('trailmap52',1)
+}
 const map51=map43
 map43=()=>{
  map51()
- const tiles=$('.tiles43')?.children,first=trips43.findIndex(a=>a.name==='Measure your receiver')+1
+ const tiles=$('.tiles43')?.children,first=trips43.findIndex(a=>a.name==='Units and decibels')+1
  if(tiles&&tiles[first])tiles[first].insertAdjacentHTML('beforebegin','<h2 class="group51">Build and calibrate</h2>')
  $('.tiles43')?.insertAdjacentHTML('beforebegin',instrumentCard())
 }
