@@ -53,3 +53,17 @@ test('journey map, lessons and Studio are separate pages', () => {
   assert.ok(!map.includes('scrollIntoView'), 'no scrolling to a part of one long page');
   assert.ok(html.includes('function step56(k)') && html.includes('class="rail56"'), 'Studio shows one step at a time');
 });
+
+test('trip checks do not always put the right answer first', () => {
+  const keys = [...html.matchAll(/opts:\[[^\]]*\],key:(\d)/g)].map(m => +m[1]);
+  assert.equal(keys.length, 17);
+  const first = keys.filter(k => k === 0).length;
+  assert.ok(first <= 10 && first >= 7, `right answer first in ${first} of 17`);
+  for (const bad of ['The filter would overheat', 'To find the Sun', 'runs out of samples']) assert.ok(!html.includes(bad), bad);
+});
+
+test('lessons never drop into the old full-course layout', () => {
+  assert.ok(!html.includes('exit41(true)\\\">Full lesson') && !html.includes('See the full lesson') && !html.includes('Explore the full course'));
+  assert.ok(html.includes('function glossary56()') && html.includes('class="g56"'), 'glossary opens from the top bar');
+  assert.ok(!html.includes('an schematic') && !html.includes('Radiometry Studio 7 ·'));
+});
