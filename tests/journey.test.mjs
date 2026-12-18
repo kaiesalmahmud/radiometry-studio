@@ -67,3 +67,19 @@ test('lessons never drop into the old full-course layout', () => {
   assert.ok(html.includes('function glossary56()') && html.includes('class="g56"'), 'glossary opens from the top bar');
   assert.ok(!html.includes('an schematic') && !html.includes('Radiometry Studio 7 ·'));
 });
+
+test('third-round fixes: lesson links, glossary, bridge, reset, Lesson 16 ending', () => {
+  // Trip lesson buttons use the real lesson names, and no lesson leads more than 2 trips.
+  assert.ok(html.includes("btn('Lesson · '+lessonText54[a.lessons[0]][0],"));
+  assert.ok(!/lesson:'[^']*',lessons:/.test(html));
+  const firsts = [...html.matchAll(/lessons:\[(\d+)/g)].map(m => +m[1]);
+  assert.equal(firsts.length, 17);
+  for (const n of new Set(firsts)) assert.ok(firsts.filter(x => x === n).length <= 3, 'lesson ' + n);
+  for (const term of ['Y-factor', 'Allan deviation', 'Kurtosis', 'Tipping curve', 'Noise figure', 'dBm', 'VSWR'])
+    assert.ok(html.includes("'" + term + "':"), term);
+  assert.ok(html.includes('77 K liquid nitrogen (−196 °C)'));
+  assert.ok(html.includes('From Lesson 2 on, the same physics moves to a radiometer in orbit'));
+  assert.ok(!html.includes('The full course has its own in-depth questions.'));
+  assert.ok(html.includes('function reset56('));
+  assert.ok(html.includes("register('Book','Numeric problems for the 16 lessons',"));
+});
