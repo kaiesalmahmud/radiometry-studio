@@ -27,7 +27,7 @@ The app has three pages, switched from the top bar: **Journey map** (a trail of 
 
 The teaching models use simulated data unless you import measurements. The farm is an illustrative example. The studio does not connect to live hardware.
 
-Progress is saved in the browser when local storage is available. Field trips and lesson checks track progress separately. **Start again** at the bottom of the journey map clears trip, lesson and Studio progress after a second click; notebook entries and saved reports stay. Export important projects and keep original measurements separately.
+Progress is saved in the browser when local storage is available. Each field trip and lesson asks you to do the experiment yourself: move the slider to the goal (it snaps on when you are close) to unlock the check. Every check has three answers, with its own feedback for each wrong one. Field trips and lesson checks track progress separately. **Start again** at the bottom of the journey map clears trip, lesson and Studio progress after a second click; notebook entries and saved reports stay. Export important projects and keep original measurements separately.
 
 ## Tests
 
