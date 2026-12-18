@@ -21,13 +21,13 @@ The **Journey map** lists the 18 trips in four chapters, with a **Continue** but
 
 Every trip uses one class radiometer (3.4 GHz, 40 MHz band, 110 K receiver noise); expand **Class radiometer** on the journey map to see its numbers. Each trip has one **Next** button and a **Go deeper** panel with the equations, the assumptions and links to a matching lesson and Studio tool.
 
-The app has three pages, switched from the top bar: **Journey map** (a trail of the 18 trips and the four chapters), **Lessons** (the 16 lessons, in their course groups) and **Studio** (the tools in five steps that follow the journey: start with the equations, build a receiver, take it to the field, analyze the data, save and share). The Studio page shows one step's tools at a time. Each tool shows which step it belongs to and has Back and Next buttons at the bottom. Lessons and tools open under the same bar. Inside a Studio tool, expand **What am I looking at?** for a suggested experiment. **Glossary** in the top bar opens 27 short definitions (brightness temperature, dB, emissivity, NEΔT and more) on every page. The look is a field notebook: paper colours and serif headings, with no web fonts so it still works offline.
+The app has three pages, switched from the top bar: **Journey map** (a trail of the 18 trips and the four chapters), **Lessons** (the 16 lessons, in their course groups) and **Studio** (the tools in five steps that follow the journey: start with the equations, build a receiver, take it to the field, analyze the data, save and share). The Studio page shows one step's tools at a time. Each tool shows which step it belongs to and has Back and Next buttons at the bottom. Lessons and tools open under the same bar. Inside a Studio tool, expand **What am I looking at?** for a suggested experiment. **Glossary** in the top bar opens 45 short definitions (brightness temperature, dB, Y-factor, Allan deviation, tipping curve and more) on every page, with a line of kelvin and Celsius anchors at the top. The look is a field notebook: paper colours and serif headings, with no web fonts so it still works offline.
 
 ## Data and assumptions
 
 The teaching models use simulated data unless you import measurements. The farm is an illustrative example. The studio does not connect to live hardware.
 
-Progress is saved in the browser when local storage is available. Field trips and lesson checks track progress separately. Export important projects and keep original measurements separately.
+Progress is saved in the browser when local storage is available. Field trips and lesson checks track progress separately. **Start again** at the bottom of the journey map clears trip, lesson and Studio progress after a second click; notebook entries and saved reports stay. Export important projects and keep original measurements separately.
 
 ## Tests
 
