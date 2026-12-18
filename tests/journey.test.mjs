@@ -54,12 +54,24 @@ test('journey map, lessons and Studio are separate pages', () => {
   assert.ok(html.includes('function step56(k)') && html.includes('class="rail56"'), 'Studio shows one step at a time');
 });
 
-test('trip checks do not always put the right answer first', () => {
-  const keys = [...html.matchAll(/opts:\[[^\]]*\],key:(\d)/g)].map(m => +m[1]);
-  assert.equal(keys.length, 17);
-  const first = keys.filter(k => k === 0).length;
-  assert.ok(first <= 10 && first >= 7, `right answer first in ${first} of 17`);
+test('trip checks have three options, varied answer order and feedback for each wrong answer', () => {
+  const rows = [...html.matchAll(/opts:\[([^\]]*)\],key:(\d),miss:\[([^\]]*)\]/g)];
+  assert.equal(rows.length, 17);
+  const keys = rows.map(m => +m[2]);
+  for (const k of [0, 1, 2]) assert.ok(keys.filter(x => x === k).length >= 4, `answer ${k + 1} is right in only ${keys.filter(x => x === k).length} of 17`);
+  for (const m of rows) {
+    const opts = m[1].match(/'(?:[^'\\]|\\.)*'/g), miss = m[3].match(/'(?:[^'\\]|\\.)*'/g);
+    assert.equal(opts.length, 3); assert.equal(miss.length, 3);
+    miss.forEach((t, j) => assert.equal(t === "''", j === +m[2], 'feedback for every wrong answer'));
+  }
   for (const bad of ['The filter would overheat', 'To find the Sun', 'runs out of samples']) assert.ok(!html.includes(bad), bad);
+});
+
+test('trips and lessons make the learner do the step before the check', () => {
+  assert.ok(!html.includes('Try ${n43(a.goal,3)}${a.unit}'), 'no button that jumps to the goal');
+  assert.ok(html.includes('if(!reached57)return'));
+  assert.ok(!html.includes('{move41(lessons[k].target);return}'), 'lessons no longer snap to the target');
+  assert.ok(!html.includes('Show me what happens'));
 });
 
 test('lessons never drop into the old full-course layout', () => {
@@ -69,7 +81,7 @@ test('lessons never drop into the old full-course layout', () => {
 });
 
 test('third-round fixes: lesson links, glossary, bridge, reset, Lesson 16 ending', () => {
-  // Trip lesson buttons use the real lesson names, and no lesson leads more than 2 trips.
+  // Trip lesson buttons use the real lesson names, and no lesson leads more than 3 trips.
   assert.ok(html.includes("btn('Lesson · '+lessonText54[a.lessons[0]][0],"));
   assert.ok(!/lesson:'[^']*',lessons:/.test(html));
   const firsts = [...html.matchAll(/lessons:\[(\d+)/g)].map(m => +m[1]);
