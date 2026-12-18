@@ -35,8 +35,14 @@ test('one bar and one index: 16 lessons and every Studio group', async () => {
   assert.ok(html.includes('<div id="bar54">'));
   assert.ok(html.includes('#trail41 .gbar{display:none!important}'));
   const flow = html.slice(html.indexOf('const flow55='), html.indexOf('\n', html.indexOf('const flow55=')));
-  const older = html.slice(html.indexOf('const older55='), html.indexOf('\n', html.indexOf('const older55=')));
-  const ids = [...flow.matchAll(/\[([-\d,]+)\]\]/g)].flatMap(m => m[1].split(',').map(Number)).concat(older.match(/-?\d+/g).map(Number).slice(1));
-  const expected = [12, 14, 23, 9, -7, 15, 17, 24, -4, 4, 8, 16, 1, 3, 10, 18, -2, -3, 11, 25, 2, 26, 27, 28, -5, 13, 21, 30, 22, 5, 20];
+  const ids = [...flow.matchAll(/\[([-\d,]+)\]\]/g)].flatMap(m => m[1].split(',').map(Number));
+  const expected = [12, 14, 23, 9, 15, 17, 24, 4, 8, 16, 1, 3, 10, 18, 11, 25, 2, 26, 27, 28, 13, 21, 30, 22, 5, 20];
   assert.deepEqual([...ids].sort((a, b) => a - b), [...expected].sort((a, b) => a - b), 'every Studio tool listed once');
+});
+
+test('the five older tool layouts are gone', () => {
+  for (const name of ['older55', 'function labPanel', 'function labPaint', 'function sceneView', 'function design(', 'function challenge(']) assert.ok(!html.includes(name), name);
+  const zones = html.slice(html.indexOf('const zones32='), html.indexOf('\n', html.indexOf('const zones32=')));
+  assert.deepEqual(zones.match(/-\d+/g), ['-1'], 'only All lessons keeps a negative id');
+  assert.ok(html.includes("nav=(i,j=0)=>i>=1&&i<=6?map43('studio')"), 'old page links land on the Studio list');
 });
