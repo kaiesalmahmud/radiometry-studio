@@ -46,3 +46,10 @@ test('the five older tool layouts are gone', () => {
   assert.deepEqual(zones.match(/-\d+/g), ['-1'], 'only All lessons keeps a negative id');
   assert.ok(html.includes("nav=(i,j=0)=>i>=1&&i<=6?map43('studio')"), 'old page links land on the Studio list');
 });
+
+test('journey map, lessons and Studio are separate pages', () => {
+  const map = html.slice(html.indexOf('function map43(part){'), html.indexOf('\nfunction', html.indexOf('function map43(part){') + 10));
+  assert.ok(map.includes("part==='lessons'?lessonIndex54():part==='studio'?toolIndex54():journey56()"), 'map43 renders one part');
+  assert.ok(!map.includes('scrollIntoView'), 'no scrolling to a part of one long page');
+  assert.ok(html.includes('function step56(k)') && html.includes('class="rail56"'), 'Studio shows one step at a time');
+});
