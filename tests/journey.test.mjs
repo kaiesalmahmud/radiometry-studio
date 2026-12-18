@@ -23,3 +23,16 @@ test('in-page links do not use the external-link arrow', () => {
   for (const s of ['Full Studio ↗', 'Guided lesson · ${a.lesson} ↗', 'Browse all workspaces ↗'])
     assert.ok(!html.includes(s), s);
 });
+
+test('one bar and one index: 16 lessons and every Studio group', async () => {
+  const vm = await import('node:vm');
+  const i = html.indexOf('const courseText='), j = html.indexOf('\n', i);
+  const courseText = vm.runInNewContext(html.slice(i + 17, j).replace(/;\s*$/, ''));
+  const line = html.slice(html.indexOf('const lessonText54='), html.indexOf('\n', html.indexOf('const lessonText54=')));
+  const lessons = vm.runInNewContext(line + ';lessonText54', {courseText});
+  assert.equal(lessons.length, 16);
+  for (const [name, q] of lessons) assert.ok(name && q && q.endsWith('?'), name + ': ' + q);
+  assert.ok(html.includes('<div id="bar54">'));
+  assert.ok(html.includes('#trail41 .gbar{display:none!important}'));
+  for (const g of ['Reference', 'Laboratory', 'Simulator', 'Research', 'Projects']) assert.ok(html.includes("['" + g + "',"), g);
+});
