@@ -21,7 +21,7 @@ The **Journey map** lists the 18 trips in four chapters, with a **Continue** but
 
 Every trip uses one class radiometer (3.4 GHz, 40 MHz band, 110 K receiver noise); expand **Class radiometer** on the journey map to see its numbers. Each trip has one **Next** button and a **Go deeper** panel with the equations, the assumptions and links to a matching lesson and Studio tool.
 
-Everything lives in one app with one top bar: **Journey map**, **Lessons** and **Studio**. The journey map is the single index: the 18 trips, then the 16 lessons, then the Studio tools grouped as Reference, Laboratory, Simulator, Research and Projects. Lessons and tools open under the same bar. Inside a Studio tool, expand **What am I looking at?** for a suggested experiment.
+Everything lives in one app with one top bar: **Journey map**, **Lessons** and **Studio**. The journey map is the single index: the 18 trips, then the 16 lessons, then the Studio tools in five steps that follow the journey: start with the equations, build a receiver, take it to the field, analyze the data, save and share. Each tool shows which step it belongs to and has Back and Next buttons at the bottom. Lessons and tools open under the same bar. Inside a Studio tool, expand **What am I looking at?** for a suggested experiment.
 
 ## Data and assumptions
 
