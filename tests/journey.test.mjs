@@ -116,3 +116,12 @@ test('fourth-round polish: back to trip, Step 4 levels, Guide everywhere, Handbo
   assert.ok(!html.includes('body.one54:not(.on42):not(.guide41) #bar54 .tools54b'));
   assert.ok(html.includes('Tracked separately from the 16 Lessons.'));
 });
+
+test('checks unlock only at the goal; letting go nearby lands on it; Back to trip survives a lesson', () => {
+  assert.ok(html.includes("atGoal=Math.abs(v-a.goal)<1e-9"), 'trip check unlocks only at the goal');
+  assert.ok(html.includes('onpointerup="release57()"'), 'trip slider lands on the goal when released close to it');
+  assert.ok(html.includes('function hit41(v=V[lessons[k].idx]){return Math.abs(v-lessons[k].target)\\u003c1e-9}'), 'lesson check unlocks only at the target');
+  assert.ok(html.includes('onpointerup=\\"release41()\\"'), 'lesson slider lands on the target when released close to it');
+  assert.ok(html.includes('const t=fromTrip58;frame.contentWindow.exit41(false);fromTrip58=t'), 'closing a lesson keeps the trip');
+  assert.ok(html.includes('Journey<span class="m59"> map</span>') && html.includes('@media(max-width:340px){#bar54 .brand54{display:none}'), 'top bar fits small phones');
+});
