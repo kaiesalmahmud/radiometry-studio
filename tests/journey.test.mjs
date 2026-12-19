@@ -107,3 +107,12 @@ test('third-round fixes: lesson links, glossary, bridge, reset, Lesson 16 ending
   assert.ok(html.includes('function reset56('));
   assert.ok(html.includes("register('Book','Numeric problems for the 16 lessons',"));
 });
+
+test('fourth-round polish: back to trip, Step 4 levels, Guide everywhere, Handbook note', () => {
+  assert.ok(html.includes('function returnTrip58()') && html.includes("fromTrip58='+i+';exit42("));
+  assert.ok(html.includes('← Back to trip:'));
+  assert.ok(html.includes('const level58={') && html.includes('lvl58-advanced'));
+  assert.ok(html.includes('function guide58()') && html.includes('body.one54 #bar54 .tools54b{display:flex}'));
+  assert.ok(!html.includes('body.one54:not(.on42):not(.guide41) #bar54 .tools54b'));
+  assert.ok(html.includes('Tracked separately from the 16 Lessons.'));
+});
