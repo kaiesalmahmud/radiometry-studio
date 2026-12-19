@@ -72,6 +72,18 @@ test('trips and lessons make the learner do the step before the check', () => {
   assert.ok(html.includes('if(!reached57)return'));
   assert.ok(!html.includes('{move41(lessons[k].target);return}'), 'lessons no longer snap to the target');
   assert.ok(!html.includes('Show me what happens'));
+  assert.ok(!html.includes(')v=a.goal'), 'trip slider never snaps over adjacent values');
+  assert.ok(!html.includes(')v=t;'), 'lesson slider never snaps over adjacent values');
+  assert.ok(html.includes('function hit41('));
+  for (const b of html.split('trips43.push({').slice(1)) {
+    const name = b.match(/name:'([^']+)'/)[1];
+    const num = k => Number(b.match(new RegExp(k + ':(-?[\\d.]+)'))[1]);
+    const [min, max, step, start, goal] = ['min', 'max', 'step', 'start', 'goal'].map(num);
+    const steps = (goal - min) / step;
+    assert.ok(Math.abs(steps - Math.round(steps)) < 1e-9, `${name}: goal ${goal} must sit on a slider step`);
+    const tol = max - min <= 20 * step ? 0 : (max - min) / 40;
+    assert.ok(Math.abs(start - goal) > tol, `${name}: start ${start} must not auto-unlock goal ${goal}`);
+  }
 });
 
 test('lessons never drop into the old full-course layout', () => {
