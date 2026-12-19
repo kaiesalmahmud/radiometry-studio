@@ -19,9 +19,9 @@ The **Journey map** lists the 18 trips in four chapters, with a **Continue** but
 3. **Calibrate it**: the Y-factor test, an imperfect liquid-nitrogen cold load, detector linearity, gain stability (Allan deviation), Dicke switching, the sky as a cold load (tipping curve).
 4. **Use it in the field**: satellite footprints, vegetation, soil moisture.
 
-Every trip uses one class radiometer (3.4 GHz, 40 MHz band, 110 K receiver noise); expand **Class radiometer** on the journey map to see its numbers. Each trip has one **Next** button and a **Go deeper** panel with the equations, the assumptions and links to a matching lesson and Studio tool.
+Every trip uses one class radiometer (3.4 GHz, 40 MHz band, 110 K receiver noise); expand **Class radiometer** on the journey map to see its numbers. Each trip has one **Next** button and a **Go deeper** panel with the equations, the assumptions and links to a matching lesson and Studio tool. A tool opened from a trip shows a **Back to trip** button that returns you to your place.
 
-The app has three pages, switched from the top bar: **Journey map** (a trail of the 18 trips and the four chapters), **Lessons** (the 16 lessons, in their course groups) and **Studio** (the tools in five steps that follow the journey: start with the equations, build a receiver, take it to the field, analyze the data, save and share). The Studio page shows one step's tools at a time. Each tool shows which step it belongs to and has Back and Next buttons at the bottom. Lessons and tools open under the same bar. Inside a Studio tool, expand **What am I looking at?** for a suggested experiment. **Glossary** in the top bar opens 45 short definitions (brightness temperature, dB, Y-factor, Allan deviation, tipping curve and more) on every page, with a line of kelvin and Celsius anchors at the top. The look is a field notebook: paper colours and serif headings, with no web fonts so it still works offline.
+The app has three pages, switched from the top bar: **Journey map** (a trail of the 18 trips and the four chapters), **Lessons** (the 16 lessons, in their course groups) and **Studio** (26 tools in five steps that follow the journey: start with the equations, build a receiver, take it to the field, analyze the data, save and share). The Studio page shows one step's tools at a time, and the tools in **Analyze the data** are tagged Intro, Intermediate or Advanced. Each tool shows which step it belongs to and has Back and Next buttons at the bottom. Lessons and tools open under the same bar. Inside a Studio tool, expand **What am I looking at?** for a suggested experiment. The top bar has **Glossary** on every page, with 45 short definitions (brightness temperature, dB, Y-factor, Allan deviation, tipping curve and more), a notation key and a line of kelvin and Celsius anchors. Next to it, **Guide** explains how the app works and holds **Pause animation**. On wide screens Pause animation also sits in the bar. The look is a field notebook: paper colours and serif headings, with no web fonts so it still works offline.
 
 ## Data and assumptions
 
@@ -31,7 +31,7 @@ Progress is saved in the browser when local storage is available. Each field tri
 
 ## Tests
 
-The physics and the 16 guided-lesson worked examples are checked with Node 22 or newer, no install needed:
+58 tests check the physics, the 16 guided-lesson worked examples, the field trips, the checks (goal unlock, three answers with feedback) and the page layout. They run with Node 22 or newer, no install needed:
 
 ```bash
 npm test
