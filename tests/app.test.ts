@@ -1,7 +1,7 @@
 // Saved progress, the notebook, links and the content that ties the pages together.
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
-import { askedValue, equations, isRight, problems } from '../src/content/equations';
+import { askedValue, equations, isRight, problems, wrongHint } from '../src/content/equations';
 import { glossary } from '../src/content/glossary';
 import { lessons } from '../src/content/lessons';
 import { tools } from '../src/content/tools';
@@ -36,7 +36,17 @@ const entry = (id: string, more: Partial<NotebookEntry> = {}): NotebookEntry => 
   id, at: `2026-12-0${id}T10:00:00.000Z`, tool: 'scene', toolName: 'Land scene', title: 'Entry ' + id, note: '', query: 'angle=20', results: [['Total', '200 K']], ...more,
 });
 
+// The two-point examples now use the class radiometer (77 K, 300 K, 10 counts/K), so they have their own numbers.
+old.eq[1][1] = [223, 1250 / 2230, 202];
+old.book[0] = ['Two-point calibration', 3120, 202, 3430];
+
 describe('equations', () => {
+  it('hints name a conversion only where the problem needs it', () => {
+    for (const p of problems) {
+      expect(wrongHint(p).includes('percentage'), p.id).toBe(p.unit === '%');
+      expect(wrongHint(p).includes('seconds'), p.id).toBe(p.unit.trim() === 'ms');
+    }
+  });
   it('give the numbers of version 59 at its inputs', () => {
     expect(equations.length).toBe(old.eq.length);
     equations.forEach((e, k) => e.solve(...e.inputs.map((i) => i.value)).forEach((v, i) => expect(v, e.id).toBeCloseTo(old.eq[k][1][i], 9)));

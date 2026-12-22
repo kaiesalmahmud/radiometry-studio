@@ -56,7 +56,7 @@ function Entry({ e }: { e: NotebookEntry }) {
     <article class="card entry">
       <h2>{e.title}</h2>
       <p class="small">{e.toolName} · {new Date(e.at).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })}</p>
-      <label class="field"><span class="field-label">Notes</span><textarea rows={2} value={e.note} onChange={(ev) => change({ note: ev.currentTarget.value })} /></label>
+      <label class="field"><span class="field-label">Notes</span><textarea rows={2} value={e.note} onInput={(ev) => change({ note: ev.currentTarget.value })} /></label>
       <dl class="stats small-stats">{e.results.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>
       <div class="button-row">
         {known && <a class="button" href={href.tool(e.tool, e.query)}>Open with these settings</a>}

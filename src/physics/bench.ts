@@ -47,7 +47,8 @@ export const DIODE_KELVIN = 150;
 export const POINTING_TIME = 30;
 const SAMPLES = 120;
 
-const FIRST_CASES: FaultId[] = ['none', 'cold-load', 'rfi', 'drift', 'compression'];
+/** The guided cases. Later ones are random. */
+export const FIRST_CASES: FaultId[] = ['none', 'cold-load', 'rfi', 'drift', 'compression'];
 
 export function benchCase(number: number) {
   const r = seeded(number * 7919 + 13);

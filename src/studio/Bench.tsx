@@ -2,7 +2,7 @@ import { useMemo, useState } from 'preact/hooks';
 import { num, signed } from '../lib/format';
 import { setStore, useStore } from '../lib/store';
 import {
-  benchCase, FAULT_IDS, FAULTS, POINTING_TIME, readingCounts, takeReading, TARGETS,
+  benchCase, FAULT_IDS, FAULTS, FIRST_CASES, POINTING_TIME, readingCounts, takeReading, TARGETS,
   type BenchReading, type FaultId, type TargetId,
 } from '../physics/bench';
 import { twoPoint } from '../physics/calibration';
@@ -12,13 +12,14 @@ import { Segmented, Select, Toggle, type Stat } from '../ui/controls';
 import { slider } from './settings';
 import { Tool, useSettings } from './Tool';
 
-export const schema = { case: slider('Case number', 1, 1, 99, 1, '', 'Every case is a different receiver. Case 1 has no fault.') };
+export const schema = { case: slider('Case number', 1, 1, 99, 1, '', 'Every case is a different receiver. Cases 1 to 5 are guided and case 1 has no fault. Later cases are random practice.') };
 const TARGET_IDS = Object.keys(TARGETS) as TargetId[];
 const COLOR = { warm: 2, cold: 1, sky: 3, field: 4 } as const;
 const TIMES = [[50, '50 ms'], [250, '250 ms'], [1000, '1 s']] as const;
 /** Close enough to count as a good calibration, in kelvin. */
 export const TOLERANCE = 2;
 
+const isSolved = (s: { error: number; found: boolean }) => s.found && Math.abs(s.error) <= TOLERANCE;
 const lowerFirst = (s: string) => s[0].toLowerCase() + s.slice(1);
 const clock = (s: number) => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')}`;
 
@@ -43,10 +44,11 @@ function Session({ t }: { t: ReturnType<typeof useSettings<typeof schema>> }) {
   const [result, setResult] = useState<{ value: number; fault: FaultId } | null>(null);
 
   const now = log.at(-1)?.time ?? -POINTING_TIME;
-  const take = () => {
+  const take = (at: TargetId) => {
     const last = log.at(-1);
-    const time = last && last.target === target ? now + 5 : now + POINTING_TIME;
-    setLog([...log, takeReading(c, target, diode, ms, time, log.length + 1)]);
+    const time = last && last.target === at ? now + 5 : now + POINTING_TIME;
+    setTarget(at);
+    setLog([...log, takeReading(c, at, diode, ms, time, log.length + 1)]);
   };
   const plain = log.filter((r) => !r.diode);
   const last = (...ids: TargetId[]) => plain.filter((r) => ids.includes(r.target)).at(-1);
@@ -67,7 +69,16 @@ function Session({ t }: { t: ReturnType<typeof useSettings<typeof schema>> }) {
 
   // Checks that a careful operator would run. They report numbers and leave the conclusion to the reader.
   const sky = last('sky');
-  const skyCheck = cal && sky && cold !== sky ? `Sky reads ${num(cal.toKelvin(counts(sky)))} K. Expected ${num(known(sky))} K.` : null;
+  const absorber = last('cold');
+  // Whichever cold target is not used for the calibration can test it.
+  const knownCheck = !cal ? 'Read the sky as well as both absorbers.'
+    : cold!.target === 'sky'
+      ? absorber
+        ? `The sky is your cold load now. The cold absorber reads ${num(cal.toKelvin(counts(absorber)))} K. Liquid nitrogen should hold it at ${num(known(absorber))} K.`
+        : 'The sky is your cold load now. Read the cold absorber as well, to test the calibration.'
+      : sky
+        ? `Sky reads ${num(cal.toKelvin(counts(sky)))} K. Expected ${num(known(sky))} K.`
+        : 'Read the sky as well as both absorbers.';
   const repeat = TARGET_IDS.filter((k) => k !== 'field').flatMap((k) => {
     const a = plain.filter((r) => r.target === k);
     if (a.length < 2) return [];
@@ -101,7 +112,9 @@ function Session({ t }: { t: ReturnType<typeof useSettings<typeof schema>> }) {
     const value = Number(answer);
     if (!answer.trim() || !Number.isFinite(value) || !verdict) return;
     setResult({ value, fault: verdict });
-    setStore({ bench: { ...saved, [t.v.case]: { error: value - c.truth, found: verdict === c.fault } } });
+    const score = { error: value - c.truth, found: verdict === c.fault };
+    // A solved case stays solved while you experiment with it.
+    if (!saved[t.v.case] || !isSolved(saved[t.v.case])) setStore({ bench: { ...saved, [t.v.case]: score } });
   };
   const restart = () => {
     setLog([]);
@@ -114,13 +127,13 @@ function Session({ t }: { t: ReturnType<typeof useSettings<typeof schema>> }) {
     setDiode(false);
   };
   const name = (r: BenchReading) => `${r.id}. ${TARGETS[r.target].name} at ${clock(r.time)}`;
-  const solved = Object.values(saved).filter((s) => s.found && Math.abs(s.error) <= TOLERANCE).length;
+  const solved = Object.values(saved).filter(isSolved).length;
 
   return (
     <Tool
       id="bench" stats={stats} query={t.query} onReset={restart}
       table={log.length ? () => ({ columns: ['reading', 'time_s', 'target', 'diode_on', 'integration_ms', 'mean_counts', 'calibrated_K'], rows: log.map((r) => [r.id, r.time, r.target, r.diode ? 1 : 0, r.ms, counts(r), cal ? cal.toKelvin(counts(r)) : null]) }) : undefined}
-      limits={<p>The bench is a simulation with one fault at most. Real instruments can have several at once, and add mismatch, spillover from the warm ground into the sky view, frost on the cold absorber and detector offsets. The sky value assumes clear, calm weather at 3.4 GHz.</p>}
+      limits={<p>The bench is a simulation with one fault at most. Real instruments can have several at once, and add mismatch, spillover from the warm ground into the sky view, frost on the cold absorber and detector offsets. The sky value assumes clear, calm weather at {INSTRUMENT.freqMHz / 1000} GHz.</p>}
       controls={
         <>
           <div class="field" role="group" aria-label="Point the horn at">
@@ -135,8 +148,21 @@ function Session({ t }: { t: ReturnType<typeof useSettings<typeof schema>> }) {
           </div>
           <Toggle label="Noise diode on" checked={diode} hint="Adds a fixed step of about 150 K. A straight detector shows the same step in counts on every target." onChange={setDiode} />
           <Segmented label="Integration time" value={ms} options={TIMES} onChange={setMs} />
-          <button type="button" class="button primary" onClick={take}>Take a reading</button>
+          <button type="button" class="button primary" onClick={() => take(target)}>Take a reading</button>
           <p class="hint" role="status">{log.length ? `${log.length} ${log.length === 1 ? 'reading' : 'readings'}. Clock ${clock(now)}.` : 'Turning the horn to a new target takes 30 seconds of simulated time.'}</p>
+          <div class="field" role="group" aria-label="Guided cases">
+            <span class="field-label">Guided cases</span>
+            <div class="case-badges">
+              {FIRST_CASES.map((_, i) => {
+                const state = !saved[i + 1] ? '' : isSolved(saved[i + 1]) ? 'solved' : 'tried';
+                return (
+                  <button key={i} type="button" class={state} aria-current={t.v.case === i + 1 ? 'true' : undefined} aria-label={`Case ${i + 1}${state && ', ' + state}`} onClick={() => t.set({ case: i + 1 })}>
+                    {state === 'solved' ? '✓ ' : ''}{i + 1}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
           {t.field('case')}
           {solved > 0 && <p class="hint">{solved} {solved === 1 ? 'case' : 'cases'} solved so far.</p>}
         </>
@@ -150,7 +176,7 @@ function Session({ t }: { t: ReturnType<typeof useSettings<typeof schema>> }) {
             <li>Read the <b>clear sky</b>. You know what it should say, so it tests your calibration.</li>
             <li>Read <b>the field</b>, then report its temperature and what, if anything, was wrong.</li>
           </ol>
-          <button type="button" class="button primary" onClick={take}>Take the first reading: warm absorber</button>
+          <button type="button" class="button primary" onClick={() => take('warm')}>Take the first reading: warm absorber</button>
         </div>
       ) : (
         <>
@@ -179,7 +205,7 @@ function Session({ t }: { t: ReturnType<typeof useSettings<typeof schema>> }) {
             </section>
             <section class="card">
               <h2>Check yourself</h2>
-              <p><b>Known target.</b> {skyCheck ?? 'Read the sky as well as both absorbers.'}</p>
+              <p><b>Known target.</b> {knownCheck}</p>
               <p><b>Repeat.</b> {repeat.length ? repeat.join(' ') : 'Read the same load twice, some time apart.'}</p>
               <p><b>Straight line.</b> {steps.length > 1 ? steps.join(' ') : 'Read two targets with the noise diode off and on.'}</p>
             </section>
@@ -196,7 +222,7 @@ function Session({ t }: { t: ReturnType<typeof useSettings<typeof schema>> }) {
           {result && (
             <section class={'verdict ' + (result.fault === c.fault && Math.abs(result.value - c.truth) <= TOLERANCE ? 'right' : 'wrong')} role="status">
               <h2>The field was at {num(c.truth)} K. You said {num(result.value)} K, {num(Math.abs(result.value - c.truth))} K {Math.abs(result.value - c.truth) <= TOLERANCE ? 'off: a good calibration.' : 'off.'}</h2>
-              <p>{result.fault === c.fault ? <><b>You found it:</b> {lowerFirst(FAULTS[c.fault].name)}.</> : <><b>What was wrong:</b> {lowerFirst(FAULTS[c.fault].name)}.</>}</p>
+              <p>{result.fault === c.fault ? <><b>You found it:</b> {lowerFirst(FAULTS[c.fault].name)}.</> : <><b>You picked:</b> {lowerFirst(FAULTS[result.fault].name)}. <b>What was wrong:</b> {lowerFirst(FAULTS[c.fault].name)}.</>}</p>
               <p><b>How to tell.</b> {FAULTS[c.fault].clue}</p>
               <p><b>What to do.</b> {FAULTS[c.fault].fix}</p>
               <div class="button-row">
