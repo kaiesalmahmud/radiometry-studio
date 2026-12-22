@@ -54,6 +54,29 @@ const checks = {
       }
     }));
   },
+  async 'slider values are never cut off'() {
+    const page = await open();
+    // Arial has narrow digits, like the Windows system font. The room for a value must not depend on the font.
+    await page.addStyleTag({ content: ':root { --sans: Arial, "Liberation Sans", sans-serif !important; }' });
+    const links = [];
+    for (const index of ['#/', '#/lessons']) {
+      await visit(page, index);
+      links.push(...(await page.$$eval('.trail a', (a) => a.map((x) => x.getAttribute('href')))));
+    }
+    const cut = [];
+    for (const r of [...links, ...tools.map((t) => '#/studio/' + t)]) {
+      await visit(page, r);
+      const all = page.getByRole('button', { name: /Show all \d+ controls/ });
+      if (await all.count()) await all.click();
+      for (const end of ['start', 'min', 'max']) {
+        if (end !== 'start')
+          await page.$$eval('input[type=range]', (sliders, k) => sliders.forEach((el) => { el.value = el[k]; el.dispatchEvent(new Event('input', { bubbles: true })); }), end);
+        await page.waitForTimeout(20);
+        cut.push(...(await page.$$eval('.number-box input', (boxes, at) => boxes.filter((b) => b.scrollWidth > b.clientWidth).map((b) => `${at} ${b.ariaLabel}: ${b.value}`), `${r} ${end}`)));
+      }
+    }
+    assert.equal(cut.length, 0, `${cut.length} values cut off, such as ${cut.slice(0, 4).join('; ')}`);
+  },
   async 'trips unlock at the goal, explain wrong answers and lead on'() {
     const page = await open();
     await visit(page, '#/trip/thermal-emission');

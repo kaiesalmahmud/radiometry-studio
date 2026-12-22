@@ -58,7 +58,7 @@ function NumberBox(p: { label: string; value: number; min: number; max: number; 
         type="text"
         inputMode="decimal"
         aria-label={`${p.label}, type a value`}
-        style={{ width: `${Math.max(3, shown.length + 1)}ch` }}
+        style={{ '--chars': Math.max(3, shown.length) }}
         value={shown}
         onInput={(e) => setDraft(e.currentTarget.value)}
         onBlur={commit}
