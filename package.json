@@ -1,8 +1,25 @@
 {
   "name": "radiometry-studio",
+  "version": "60.0.0",
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node --test tests/*.test.mjs"
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "test:browser": "node tests/browser/smoke.mjs"
+  },
+  "devDependencies": {
+    "@fontsource/source-serif-4": "^5.3.2",
+    "@preact/preset-vite": "^2.10.6",
+    "@types/katex": "^0.16.8",
+    "@types/node": "^26.6.12",
+    "katex": "^0.19.1",
+    "preact": "^11.3.0",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.5",
+    "vite-plugin-singlefile": "^2.3.4",
+    "vitest": "^5.1.2"
   }
 }

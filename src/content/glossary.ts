@@ -1,0 +1,55 @@
+/** Definitions used by the Glossary, by search and by the dotted terms inside the text. */
+export interface Term {
+  name: string;
+  text: string;
+  /** Words in running text that open this entry. */
+  match?: string[];
+}
+
+export const glossary: Term[] = [
+  { name: 'Absolute calibration', text: 'Linking a reading to known physical references with stated uncertainties. Relative calibration tracks change or differences.' },
+  { name: 'Accuracy, precision and bias', text: 'Bias is a systematic shift of the mean from truth. Precision describes repeatability. Accuracy concerns closeness to truth. A tight cluster can still be biased.' },
+  { name: 'Air mass', text: 'How much atmosphere a ray crosses compared with looking straight up. Looking 60° from overhead, it is about 2.', match: ['air mass'] },
+  { name: 'Allan deviation', text: 'How a receiver’s noise changes with averaging time. It falls while averaging still helps and rises once drift takes over; the lowest point is the best averaging time.', match: ['Allan deviation'] },
+  { name: 'APC and ATC', text: 'Antenna pattern correction removes off-target brightness. Antenna temperature calibration converts counts to a temperature at the specified input plane.' },
+  { name: 'Bandpass', text: 'Response versus frequency. For a flat ideal filter, the 3 dB width equals its noise bandwidth. For a real power response P, a common radiometric effective bandwidth is (∫P df)² / ∫P² df.', match: ['passband'] },
+  { name: 'Beam fraction', text: 'Fraction of integrated antenna power inside a region. Divide percentages by 100 before using them in equations.' },
+  { name: 'Brightness temperature', text: 'Radiance expressed as equivalent temperature in a given direction, polarization and frequency band.', match: ['brightness temperature'] },
+  { name: 'Calibration plane', text: 'Location to which a measurement is referred. Components ahead of an internal reference require separate corrections.' },
+  { name: 'Compression', text: 'When a strong input makes an amplifier or detector give less output than a straight line predicts. Calibration then reads too low at high power.', match: ['compression'] },
+  { name: 'Cosmic microwave background (CMB)', text: 'The faint glow left from the early universe, about 2.7 K. It is the coldest thing a radiometer can look at.', match: ['cosmic background', 'cosmic microwave background'] },
+  { name: 'Counts and gain', text: 'Counts are digitized output. Here gain is the slope in counts per kelvin. Power gain in dB is a different representation used in hardware tests.', match: ['counts per kelvin'] },
+  { name: 'dBm', text: 'Power in decibels relative to 1 milliwatt: 0 dBm is 1 mW, −30 dBm is 1 µW.' },
+  { name: 'Decibel (dB)', text: 'A power ratio R expressed as 10 log₁₀ R. A positive loss of L dB gives a transmitted power fraction of 10^(−L/10).', match: ['decibels'] },
+  { name: 'Dicke switch', text: 'A switch alternating scene and reference views to reduce sensitivity to receiver fluctuations.', match: ['Dicke radiometer', 'Dicke switch'] },
+  { name: 'Emissivity', text: 'Emitted brightness relative to a blackbody at the same temperature. For an opaque passive surface the remaining fraction is reflected in the simple model.', match: ['emissivity'] },
+  { name: 'Footprint and boresight', text: 'The footprint is the observed region. Boresight is the nominal antenna pointing direction.', match: ['footprint'] },
+  { name: 'Forward model and retrieval', text: 'A forward model predicts measurements from a physical state. A retrieval estimates that state from the measurements.' },
+  { name: 'Fresnel equations', text: 'They give how much of a wave reflects from a surface at each angle and polarization. Emissivity is one minus the reflected fraction.', match: ['Fresnel'] },
+  { name: 'HPBW', text: 'Full angular width between half-power points around the peak of a beam.', match: ['HPBW', 'half-power beamwidth'] },
+  { name: 'I/Q', text: 'Two copies of a signal taken a quarter cycle apart (in-phase and quadrature). Together they keep amplitude and phase, as a software radio records them.' },
+  { name: 'Incidence angle', text: 'Angle between the view direction and the local surface normal. At nadir the instrument looks straight down.', match: ['incidence angle'] },
+  { name: 'Interpolation and extrapolation', text: 'Interpolation estimates within the reference range. Extrapolation extends the relationship beyond tested endpoints.', match: ['extrapolation'] },
+  { name: 'Kurtosis', text: 'A number that describes the shape of a set of samples, used to find RFI. Its value for pure noise depends on the version: 3 for real noise voltages, 1 for the spectral kurtosis used throughout the Studio, 0 for the complex excess kurtosis in some textbooks. Bursts push it up; a steady tone pulls it down.', match: ['kurtosis'] },
+  { name: 'Linearity', text: 'Output that changes in direct proportion to input. Two-point calibration assumes it; a curved response needs a correction.' },
+  { name: 'NEΔT or NEDT', text: 'Noise-equivalent temperature difference. A measure of random temperature resolution at a stated integration time.', match: ['NEDT'] },
+  { name: 'Noise diode and deflection', text: 'An electronic broadband noise source. Deflection is the increase in counts between source-on and source-off states.', match: ['noise diode'] },
+  { name: 'Noise figure', text: 'How much noise a part adds, in dB. A noise figure of F dB is a noise temperature of 290 K × (10^(F/10) − 1).', match: ['noise figure'] },
+  { name: 'Optical depth (τ)', text: 'How strongly the air absorbs along a path. The fraction that gets through is e^(−τ), so τ = 0.1 lets about 90% through.', match: ['optical depth', 'opacity'] },
+  { name: 'Percentage point (pp)', text: 'An absolute change of 0.01 in a fraction. Moving from 3% to 4% adds 1 pp, a relative increase of about 33%.' },
+  { name: 'Permittivity', text: 'How strongly a material responds to an electric field. Water has a much higher permittivity than dry soil, which is why wet soil has a lower brightness temperature.', match: ['permittivity'] },
+  { name: 'Polarization', text: 'Orientation and correlation of electric-field components. Cross-polar response couples an unintended polarization into a channel.', match: ['polarization'] },
+  { name: 'Rayleigh–Jeans approximation', text: 'At microwave frequencies the power a body gives off is proportional to its temperature. That is why radiometers can report brightness in kelvin.', match: ['Rayleigh–Jeans'] },
+  { name: 'RFI', text: 'Radio-frequency interference. Unwanted transmissions add power. Calibration alone cannot separate them from natural emission.', match: ['RFI'] },
+  { name: 'RMS and RSS', text: 'Root mean square averages squares and takes their square root. Root sum of squares takes the square root of a sum of squares without dividing by the number of terms.' },
+  { name: 'S-parameters (S₁₁, S₂₁)', text: 'How much of a signal a part reflects (S₁₁) and passes on (S₂₁), usually in dB, measured with a network analyzer.' },
+  { name: 'Sidelobes and spillover', text: 'Responses outside the desired beam. Spillover is power that misses a designated reflector or target.', match: ['sidelobes', 'spillover'] },
+  { name: 'System temperature', text: 'Combined noise brightness, including the received input and receiver contributions referred to the same plane.', match: ['system temperature'] },
+  { name: 'Thermistor', text: 'A temperature-sensitive resistor used to infer local hardware temperature. A single location may miss a gradient.', match: ['thermistor'] },
+  { name: 'Tipping curve', text: 'Point the antenna at the sky at several angles. Brightness grows with air mass in a known way, so the fit back to zero air mass checks the calibration against the cosmic background.', match: ['tipping curve'] },
+  { name: 'Vicarious calibration', text: 'Using well-characterized natural scenes or statistical references to assess an instrument after deployment.', match: ['vicarious'] },
+  { name: 'VSWR', text: 'Voltage standing wave ratio, a measure of mismatch at a connection. 1.0 is a perfect match; higher values mean more of the signal bounces back.' },
+  { name: 'Waterfall', text: 'A picture of the spectrum over time, with power shown as colour. Interference shows up as bright lines or bursts.', match: ['waterfall'] },
+  { name: 'Y-factor', text: 'The receiver output looking at a hot load divided by its output looking at a cold load. With the two load temperatures it gives the receiver noise: Trx = (Th − Y·Tc) / (Y − 1).', match: ['Y-factor'] },
+  { name: 'σ, variance and correlation', text: 'σ denotes standard deviation. Variance is σ². Correlation ρ describes linear dependence. A positive ρ increases the variance of a sum of positive contributions.' },
+];
