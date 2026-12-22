@@ -1,6 +1,6 @@
 import type { ComponentChildren } from 'preact';
 import { useState } from 'preact/hooks';
-import { askedValue, equations, isRight, problems, type Problem } from '../content/equations';
+import { askedValue, equations, isRight, problems, wrongHint, type Problem } from '../content/equations';
 import { num } from '../lib/format';
 import { getStore, setStore, useStore } from '../lib/store';
 import { range } from '../physics/core';
@@ -108,7 +108,7 @@ function OneProblem({ p, done, onNext }: { p: Problem; done: boolean; onNext?: (
       </form>
       <p role="status" class="feedback">
         {reply === 'right' && <><b>Correct.</b> The answer is {num(truth, 4)} {p.answerUnit}.</>}
-        {reply === 'wrong' && <><b>Not yet.</b> Put the value into the formula. Write a percentage as a fraction and milliseconds as seconds, and give at least two decimals.</>}
+        {reply === 'wrong' && <><b>Not yet.</b> {wrongHint(p)} Give at least two decimals.</>}
       </p>
       {reply === 'wrong' && !shown && <button type="button" class="link" onClick={() => setShown(true)}>Show the answer</button>}
       {shown && reply !== 'right' && <p>The answer is {num(truth, 4)} {p.answerUnit}.</p>}

@@ -39,14 +39,16 @@ export function Experiment(p: {
   /** Extra controls under the slider. */
   extra?: ComponentChildren;
 }) {
-  const [reached, setReached] = useState(p.done || atGoal(p.slider, p.value));
+  const [wasReached, setReached] = useState(p.done);
   const [asked, setAsked] = useState(false);
   const { slider: s, value: v } = p;
   const goalText = num(s.goal, 3) + s.unit;
-  const change = (x: number) => {
-    if (atGoal(s, x)) setReached(true);
-    p.onValue(x);
-  };
+  // A preset can land on the goal too, so look at the value and not at how it got there.
+  const here = atGoal(s, v);
+  const reached = wasReached || here;
+  useEffect(() => {
+    if (here) setReached(true);
+  }, [here]);
   const status = reached
     ? p.done
       ? 'Done. Keep experimenting if you like.'
@@ -66,7 +68,7 @@ export function Experiment(p: {
         </figure>
         <div class="panel">
           <p class="task"><Rich text={p.task} /></p>
-          <Slider label={s.label} value={v} min={s.min} max={s.max} step={s.step} unit={s.unit} onInput={change} onRelease={() => nearGoal(s, v) && change(s.goal)} />
+          <Slider label={s.label} value={v} min={s.min} max={s.max} step={s.step} unit={s.unit} onInput={p.onValue} onRelease={() => nearGoal(s, v) && p.onValue(s.goal)} />
           <div class="goal-row">
             <span class={'goal' + (reached ? ' met' : '')}>{reached ? '✓ ' : ''}Goal {goalText}</span>
             <button type="button" class="link" onClick={() => p.onValue(s.start)}>Reset</button>

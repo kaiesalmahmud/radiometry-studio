@@ -147,6 +147,43 @@ const checks = {
     await page.getByRole('button', { name: 'Next case →' }).click();
     assert.equal(await page.locator('.verdict').count(), 0);
   },
+  async 'the virtual radiometer says what it does'() {
+    const page = await open();
+    await visit(page, '#/studio/bench?case=2');
+    const read = async (name) => {
+      await page.locator('.targets button', { hasText: name }).click();
+      await page.getByRole('button', { name: 'Take a reading' }).click();
+    };
+    await page.locator('.targets button', { hasText: 'Clear sky' }).click();
+    await page.getByRole('button', { name: 'Take the first reading: warm absorber' }).click();
+    assert.match(await page.locator('tbody tr').innerText(), /Warm absorber/);
+    for (const name of ['Cold absorber', 'Clear sky', 'The field']) await read(name);
+    const known = page.locator('.card p', { hasText: 'Known target' });
+    assert.match(await known.innerText(), /Sky reads/);
+    await page.getByLabel('Cold load').selectOption({ index: 1 });
+    assert.match(await known.innerText(), /cold absorber reads 8\d/);
+    await page.getByRole('button', { name: 'Use the calibrated value' }).click();
+    await page.getByLabel('What was wrong?').selectOption('drift');
+    await page.getByRole('button', { name: 'Compare with the truth' }).click();
+    assert.match(await page.locator('.verdict').innerText(), /You picked: the gain is drifting/);
+    await page.getByRole('button', { name: 'Case 2, tried' }).waitFor();
+    await page.getByLabel('What was wrong?').selectOption('cold-load');
+    await page.getByRole('button', { name: 'Compare with the truth' }).click();
+    await page.getByRole('button', { name: 'Case 2, solved' }).waitFor();
+    await page.getByRole('button', { name: 'Case 3', exact: true }).click();
+    await page.getByRole('button', { name: /Take the first reading/ }).waitFor();
+  },
+  async 'a preset that lands on the goal unlocks the question'() {
+    const page = await open();
+    await visit(page, '#/lesson/two-point');
+    await page.getByRole('button', { name: /Show all 5 controls/ }).click();
+    const check = page.getByRole('button', { name: 'Check your intuition' });
+    assert.ok(await check.isDisabled());
+    await page.getByRole('button', { name: 'Extrapolation' }).click();
+    assert.ok(await check.isEnabled());
+    await page.getByRole('button', { name: 'All defaults' }).click();
+    assert.ok(await check.isEnabled(), 'it stays unlocked');
+  },
   async 'settings travel in the address and in the notebook'() {
     const page = await open();
     await visit(page, '#/studio/scene?angle=20&opacity=999&junk=1');
@@ -161,6 +198,10 @@ const checks = {
     await page.getByRole('button', { name: 'Save', exact: true }).click();
     await visit(page, '#/notebook');
     assert.equal(await page.locator('.entry textarea').inputValue(), 'A <b>note</b>');
+    await page.locator('.entry textarea').fill('Kept while typing');
+    await page.reload();
+    await page.locator('.entry').waitFor();
+    assert.equal(await page.locator('.entry textarea').inputValue(), 'Kept while typing');
     await page.getByRole('link', { name: 'Open with these settings' }).click();
     assert.equal(await page.getByLabel('Viewing angle, type a value').inputValue(), '33');
   },

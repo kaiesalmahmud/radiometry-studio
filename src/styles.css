@@ -372,6 +372,11 @@ tr.best { background: var(--moss-soft); font-weight: 600; }
 .chain-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; font-size: 0.95rem; }
 .chain-head > span:nth-child(2) { color: var(--muted); margin-right: auto; }
 .chain-buttons { display: flex; gap: 4px; } .chain-buttons .button { min-height: 34px; padding: 3px 11px; font-size: 0.87rem; }
+.case-badges { display: flex; gap: 6px; }
+.case-badges button { flex: 1; min-height: 38px; padding: 0 4px; border: 1px solid var(--line); border-radius: 8px; background: var(--paper); font-weight: 600; cursor: pointer; }
+.case-badges .tried { border-color: var(--ochre); }
+.case-badges .solved { background: var(--moss-soft); border-color: var(--moss); }
+.case-badges [aria-current] { outline: 2px solid var(--ink); outline-offset: 1px; }
 .chain-sliders { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 0 26px; margin-top: 8px; }
 .chain-sliders .field { margin-bottom: 8px; }
 .picker { margin: 0; padding: 0; list-style: none; }

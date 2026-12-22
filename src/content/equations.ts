@@ -16,6 +16,9 @@ export interface EquationInfo {
 
 const i = (name: string, value: number, min: number, max: number, step: number, unit: string) => ({ name, value, min, max, step, unit });
 
+/** Counts of the class radiometer when it looks at this temperature. */
+const classCounts = (kelvin: number) => INSTRUMENT.gain * (kelvin + INSTRUMENT.receiverNoise);
+
 export const equations: EquationInfo[] = [
   {
     id: 'sensitivity', name: 'Radiometer sensitivity', math: tex`\Delta T = \frac{T_A + T_{rec}}{\sqrt{B\,\tau}}`, unit: 'K',
@@ -29,7 +32,7 @@ export const equations: EquationInfo[] = [
     id: 'two-point', name: 'Two-point calibration', math: tex`T = T_c + (T_h - T_c)\,\frac{C - C_c}{C_h - C_c}`, unit: 'K',
     how: 'Subtract the cold reading. Divide by the count span to get the fractional position. Scale by the temperature span and add the cold load.',
     limits: 'Linear, stable response. Values outside the reference interval are extrapolations.',
-    inputs: [i('Cold load', 90, 50, 150, 1, 'K'), i('Hot load', 300, 220, 340, 1, 'K'), i('Cold reading', 400, 100, 600, 10, 'ct'), i('Hot reading', 2400, 700, 3000, 10, 'ct'), i('Observation', 1400, 0, 3500, 10, 'ct')],
+    inputs: [i('Cold load', INSTRUMENT.cold, 3, 150, 1, 'K'), i('Hot load', INSTRUMENT.warm, 220, 340, 1, 'K'), i('Cold reading', classCounts(INSTRUMENT.cold), 1000, 2800, 10, 'ct'), i('Hot reading', classCounts(INSTRUMENT.warm), 2900, 6000, 10, 'ct'), i('Observation', classCounts(202), 0, 7000, 10, 'ct')],
     steps: ['Temperature span (K)', 'Position between the loads'],
     solve: (c, h, u, v, d) => [h - c, (d - u) / (v - u), c + ((h - c) * (d - u)) / (v - u)],
   },
@@ -45,7 +48,7 @@ export const equations: EquationInfo[] = [
     id: 'emission', name: 'Thermal emission', math: tex`J = \frac{h f / k}{e^{\,h f / k T} - 1}`, unit: 'K',
     how: 'Convert the photon energy to kelvin with h/k. Divide by T to obtain the exponent. The result is the brightness temperature of blackbody radiation.',
     limits: 'Thermal equilibrium. J approaches the physical temperature only when hf is much smaller than kT.',
-    inputs: [i('Frequency', 3.4, 0.1, 300, 0.1, 'GHz'), i('Physical temperature', 290, 2, 350, 1, 'K')],
+    inputs: [i('Frequency', INSTRUMENT.freqMHz / 1000, 0.1, 300, 0.1, 'GHz'), i('Physical temperature', 290, 2, 350, 1, 'K')],
     steps: ['h f / k (K)', 'h f / k T'],
     solve: (f, t) => {
       const a = (PLANCK * f * 1e9) / BOLTZMANN;
@@ -111,7 +114,7 @@ const q = (id: string, name: string, idea: string, input: string, min: number, m
   ({ id, name, idea, input, min, max, step, unit, math, solve, answerUnit, caution, further });
 
 export const problems: Problem[] = [
-  q('two-point', 'Two-point calibration', 'Two known loads turn a count difference into a kelvin scale.', 'Scene counts', 400, 2400, 10, ' ct', tex`T = 80 + (C - 400)\times\frac{220}{2000}`, (d) => 80 + (d - 400) * 0.11, 'K', 'An offset cancels only if it stays constant between readings.', 'Hold out a third load. Plot residuals versus temperature to check linearity.'),
+  q('two-point', 'Two-point calibration', 'Two known loads turn a count difference into a kelvin scale.', 'Scene counts', classCounts(INSTRUMENT.cold), classCounts(INSTRUMENT.warm), 10, ' ct', tex`T = 77 + (C - 1870)\times\frac{300 - 77}{4100 - 1870}`, (d) => INSTRUMENT.cold + (d - classCounts(INSTRUMENT.cold)) / INSTRUMENT.gain, 'K', 'An offset cancels only if it stays constant between readings.', 'Hold out a third load. Plot residuals versus temperature to check linearity.'),
   q('beam-weighting', 'Beam weighting', 'A beam mixes the scene with everything else it sees.', 'Spillover', 0, 20, 0.5, '%', tex`T_A = (1-f)\times 130 + f\times 290`, (x) => 130 + 1.6 * x, 'K', 'A small contribution from warm ground can dominate the error.', 'Estimate the maximum spillover for a 1 K bias limit.'),
   q('polarization', 'Polarization', 'The unintended polarization leaks into the measured channel.', 'Cross-polar power', 0, 20, 0.5, '%', tex`T = (1-f)\times 180 + f\times 240`, (x) => 180 + 0.6 * x, 'K', 'Power fractions are linear. Real antenna corrections can require a full polarization matrix.', 'Compare leakage over land and water for a fixed antenna.'),
   q('external-targets', 'External targets', 'A warm target reflects part of the surrounding scene.', 'Emissivity', 0.9, 1, 0.001, '', tex`T = \varepsilon\times 300 + (1-\varepsilon)\times 80`, (x) => 80 + 220 * x, 'K', 'This assumes an opaque isothermal target filling the beam.', 'Vary reflected brightness while holding the absorber temperature fixed.'),
@@ -131,6 +134,12 @@ export const problems: Problem[] = [
 
 /** The value asked about: 70% of the way through the range, on a step. */
 export const askedValue = (p: Problem) => Number((p.min + Math.floor((0.7 * (p.max - p.min)) / p.step) * p.step).toFixed(5));
+
+/** What to look at after a wrong answer. Only names a conversion the problem needs. */
+export const wrongHint = (p: Problem) =>
+  p.unit.trim() === '%' ? 'Write the percentage as a fraction, so 25% becomes 0.25.'
+  : p.unit.trim() === 'ms' ? 'Put the time in seconds and the bandwidth in hertz.'
+  : 'Put the value into the formula and work from the inside out.';
 
 /** Right to two decimals, or within 0.2% for large answers. */
 export const isRight = (p: Problem, answer: number) => {
